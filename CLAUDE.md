@@ -38,7 +38,7 @@ A personal Next.js investment portfolio tracker. Stocks, ETFs, and crypto in one
 - Never use `@vercel/kv` — it is deprecated. Always import from `@upstash/redis`.
 
 ### Tailwind CSS v4
-- No `tailwind.config.js`. All design tokens (colors, spacing, themes) live in `src/app/globals.css` inside `@theme inline`.
+- No `tailwind.config.js`. All design tokens (colors, spacing, themes) live in `src/app/globals.css` inside `@theme`.
 - CSS custom properties (`var(--color-*)`) do NOT resolve inside React `style={{ }}` inline styles. Use hardcoded hex values instead.
   - Gain: `#dcfce7` (bg) / `#34C759` (text)
   - Loss: `#fee2e2` (bg) / `#FF3B30` (text)
@@ -67,7 +67,7 @@ A personal Next.js investment portfolio tracker. Stocks, ETFs, and crypto in one
 |---|---|
 | `src/lib/yahoo.ts` | yahoo-finance2 singleton — always import from here |
 | `src/lib/redis.ts` | Upstash Redis singleton |
-| `src/lib/holdings-service.ts` | Redis CRUD (hash key: `portfolio:holdings`) |
+| `src/lib/holdings-service.ts` | Redis CRUD (keys come from `portfolioKey()`) |
 | `src/lib/crypto-symbols.ts` | Symbol mapping helpers |
 | `src/lib/calculations.ts` | Portfolio math (gain, return, cost basis) |
 | `src/hooks/usePortfolio.ts` | Composites holdings + quotes → `HoldingWithMetrics[]` |
@@ -92,7 +92,7 @@ A personal Next.js investment portfolio tracker. Stocks, ETFs, and crypto in one
 
 **Manual refresh only** — `refreshInterval: 0` on all SWR calls. No auto-polling.
 
-**AI providers** — three providers (Gemini 3.8 Flash, Claude Sonnet 5, Claude Opus 5) unified behind the Vercel AI SDK (`streamText`). The registry lives in `src/lib/ai-providers.ts`; prompt text/builders in `src/lib/prompts.ts`. The provider is selectable in the UI per session. AI analysis is persisted to Redis; the chatbot is ephemeral and uses `useChat` from `@ai-sdk/react` (server responds via `toUIMessageStreamResponse`). Both AI routes are rate-limited per IP via `@upstash/ratelimit` (`src/lib/ratelimit.ts`).
+**AI providers** — four providers (Gemini 3.8 Flash, Claude Sonnet 5, Claude Sonnet 5.5, Claude Opus 5) unified behind the Vercel AI SDK (`streamText`). The registry lives in `src/lib/ai-providers.ts`; prompt text/builders in `src/lib/prompts.ts`. The provider is selectable in the UI per session. AI analysis is persisted to Redis; the chatbot is ephemeral and uses `useChat` from `@ai-sdk/react` (server responds via `toUIMessageStreamResponse`). Both AI routes are rate-limited per IP via `@upstash/ratelimit` (`src/lib/ratelimit.ts`).
 
 **Macro context is user-maintained data, not code** — the market commentary injected into AI prompts lives in Redis (`portfolio:macro-context`, editable via Admin → Edit macro context). Never hardcode market conditions into prompt text; they go stale.
 
