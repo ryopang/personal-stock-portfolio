@@ -277,7 +277,7 @@ Macro context (`portfolio:macro-context`) is shared. Components that hold per-pe
 
 **Server-side auth, with rate limiting as a second layer** — `src/proxy.ts` rejects every `/api/*` request (except `/api/auth`) without a valid HMAC-signed session cookie, and the page renders nothing portfolio-related until the cookie verifies. Login attempts are limited to 8 per 15 minutes per IP, and the AI routes keep their 20 requests/hour per-IP limit to cap token burn.
 
-**Tailwind v4 with CSS design tokens** — the entire design system (colors, spacing, dark/light themes) is defined in `globals.css` using `@theme inline`. There is no `tailwind.config.js`.
+**Tailwind v4 with CSS design tokens** — the entire design system (colors, spacing, dark/light themes) is defined in `globals.css` using `@theme`. There is no `tailwind.config.js`.
 
 **Optimistic mutations** — adding, editing, and deleting holdings update the UI immediately. If the server request fails, the UI rolls back to the last known good state from Redis.
 
@@ -372,6 +372,8 @@ ANTHROPIC_API_KEY=your_anthropic_key        # Claude Sonnet 5 / 5.5 + Opus 5
 DASHBOARD_PASSWORD=your_password
 # Optional: separate key for signing session cookies (defaults to DASHBOARD_PASSWORD)
 AUTH_SECRET=
+# Optional: bearer token for GET /api/day-change (returns only today's net dollar change); unset = 401
+DAY_CHANGE_TOKEN=
 ```
 
 Get keys at: [aistudio.google.com](https://aistudio.google.com) · [console.anthropic.com](https://console.anthropic.com)
