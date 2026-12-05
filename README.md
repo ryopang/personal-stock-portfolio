@@ -23,7 +23,7 @@ A personal investment portfolio tracker built with Next.js. Track stocks, ETFs, 
 - **Identical functionality for everyone** — add / edit / delete / clear, CSV and historical imports, bulk purchase-date edits, trend snapshots, AI analysis and the chatbot all operate on the selected person's portfolio
 - **AI output names the owner** — analysis reports open with "xxx's Portfolio Analysis" and refer to the owner by name; the chatbot does the same. The investment-profile prompt is shared by all three
 - **Fully isolated data** — each person has their own holdings, daily snapshots and cached AI analysis in Redis; only the macro-context commentary is shared
-- **r+J combined view** — a fourth switcher entry (`r+J`) shows Ryo's and Joey's holdings merged. It is **read-only**: edit/delete buttons are hidden, Add / Import / Edit dates / Clear all are disabled, and write routes return 403. Lots of the same symbol group together; expanding a multi-lot row tags each lot with a small **r** or **J** badge. In Charts, the industry table adds a per-person split (r / J) under Cost, Value, Daily and Total G/L for industries both of you hold; the trend line sums both histories. Analysis and the chatbot run on the combined holdings ("Ryo & Joey's Portfolio") and cache separately
+- **Combined view** — a fourth switcher entry (`rj`) shows the two members' holdings merged. It is **read-only**: edit/delete buttons are hidden, Add / Import / Edit dates / Clear all are disabled, and write routes return 403. Lots of the same symbol group together; expanding a multi-lot row tags each lot with a small **r** or **J** badge. In Charts, the industry table adds a per-person split (r / J) under Cost, Value, Daily and Total G/L for industries both of you hold; the trend line sums both histories. Analysis and the chatbot run on the combined holdings ("<Names>' Portfolio") and cache separately
 - **One login for all profiles** — access is controlled by a single server-side password (see Security below); the login screen shows no portfolio data
 
 ### Holdings Management
@@ -142,8 +142,8 @@ A personal investment portfolio tracker built with Next.js. Track stocks, ETFs, 
 - **Claude Sonnet 5.5 added to AI Analysis** — new `claude-sonnet-5-5` provider (model `claude-sonnet-5-5`) in the analysis provider dropdown, with the same adaptive-thinking / low-effort / 1200-word settings as Sonnet 5. Uses the existing `ANTHROPIC_API_KEY`. Not yet added to the chatbot dropdown.
 
 ### September 2026 — v2.2.0
-**Combined r+J portfolio.**
-- **New `rj` portfolio** in the switcher (between Joey and Shela, with a divider above Shela). `src/lib/portfolios.ts` now has `isCombinedPortfolio()` / `portfolioMembers()`; `getHoldings('rj')` returns Ryo's and Joey's lots together, each tagged with an in-memory `owner` (never stored). `/api/portfolio/snapshots` sums the members' histories day by day (carrying a member's last value forward across gaps); AI prompts use `PORTFOLIO_OWNER_NAMES` ("Ryo & Joey").
+**Combined portfolio.**
+- **New `rj` portfolio** in the switcher (above the last entry, with a divider). `src/lib/portfolios.ts` now has `isCombinedPortfolio()` / `portfolioMembers()`; `getHoldings('rj')` returns the two members' lots together, each tagged with an in-memory `owner` (never stored). `/api/portfolio/snapshots` sums the members' histories day by day (carrying a member's last value forward across gaps); AI prompts use `PORTFOLIO_OWNER_NAMES`.
 - **Read-only by design** — holdings POST/PUT/DELETE, snapshot POST and import return 403 for `rj`, the UI hides/disables every write control, and the combined view never writes snapshots.
 - **Owner badges and split table** — r / J tags on expanded lots; per-person split in the Charts industry table when both people hold the industry.
 - **Chart polish for all profiles** — MAX sits next to YTD; mode dropdown renamed Trend / G/L / Return %; the benchmark and "If not invested" toggles are icon-only.
@@ -157,16 +157,16 @@ A personal investment portfolio tracker built with Next.js. Track stocks, ETFs, 
 - **Year pills count down** from the latest year next to YTD, with MAX on the right.
 
 ### September 2026 — v2.0.0
-**Multi-portfolio release.** One dashboard now tracks three people's portfolios (a combined r+J view was added in v2.2.0) — Ryo, Joey and Shela — with identical functionality for each.
+**Multi-portfolio release.** One dashboard now tracks three household members' portfolios (a combined view was added in v2.2.0), with identical functionality for each.
 
-- **Portfolio switcher** — a Ryo | Joey | Shela toggle in the header switches Holdings, Charts and Analysis. It lives in the always-visible header (not the view tabs, which hide for an empty portfolio) so an empty portfolio can never strand you. Always starts on Ryo; switching keeps you on the same tab, clears mover/alert filters, and resets the chatbot conversation. Rapid A→B→A switching can't show stale data (the store is emptied on switch and late responses are discarded); a failed load shows a retry card instead of a misleading empty state.
-- **Fully isolated per-person data** — holdings, daily snapshots (trend chart) and cached AI analysis each live under per-person Redis keys (`portfolio:joey:*`, `portfolio:shela:*`). Ryo's keys are unchanged, so **no data migration**. Macro context stays shared.
-- **API: `?portfolio=ryo|joey|shela`** on `/api/holdings`, `/api/holdings/[id]`, `/api/portfolio/snapshots` (+ `/import`) and `/api/analysis`; `/api/chat` takes a `portfolio` body field. Missing → `ryo`, unknown → `400`. New `src/lib/portfolios.ts` holds ids, labels, key helpers and parsing. `getHoldings` / `getPortfolioWithMetrics` and the holdings CRUD helpers now take a portfolio id.
-- **AI names the owner** — the analysis and chatbot prompts now say "Joey's portfolio" / "Shela's portfolio" / "Ryo's portfolio" instead of "my portfolio". Analysis reports open with "<Name>'s Portfolio Analysis" and refer to the owner by name rather than "you". The rest of the prompt (buy-and-hold, long-term profile) is shared unchanged.
-- **Password gate stays Ryo-only** — unchanged behaviour and password; the lock screen's daily gain/loss badge is now explicitly guarded to Ryo's portfolio, so Joey's or Shela's numbers can never appear on it. Snapshot writes are filed under whichever person's holdings produced them.
+- **Portfolio switcher** — a per-person toggle in the header switches Holdings, Charts and Analysis. It lives in the always-visible header (not the view tabs, which hide for an empty portfolio) so an empty portfolio can never strand you. Always starts on Ryo; switching keeps you on the same tab, clears mover/alert filters, and resets the chatbot conversation. Rapid A→B→A switching can't show stale data (the store is emptied on switch and late responses are discarded); a failed load shows a retry card instead of a misleading empty state.
+- **Fully isolated per-person data** — holdings, daily snapshots (trend chart) and cached AI analysis each live under per-person Redis keys (`portfolio:<id>:*`). Ryo's keys are unchanged, so **no data migration**. Macro context stays shared.
+- **API: `?portfolio=<id>`** on `/api/holdings`, `/api/holdings/[id]`, `/api/portfolio/snapshots` (+ `/import`) and `/api/analysis`; `/api/chat` takes a `portfolio` body field. Missing → `ryo`, unknown → `400`. New `src/lib/portfolios.ts` holds ids, labels, key helpers and parsing. `getHoldings` / `getPortfolioWithMetrics` and the holdings CRUD helpers now take a portfolio id.
+- **AI names the owner** — the analysis and chatbot prompts now say "<Name>'s portfolio" instead of "my portfolio". Analysis reports open with "<Name>'s Portfolio Analysis" and refer to the owner by name rather than "you". The rest of the prompt (buy-and-hold, long-term profile) is shared unchanged.
+- **Password gate stays Ryo-only** — unchanged behaviour and password; the lock screen's daily gain/loss badge is now explicitly guarded to Ryo's portfolio, so other portfolios' numbers can never appear on it. Snapshot writes are filed under whichever person's holdings produced them.
 - **Header is now a fixed "Investment Portfolios" title** — with per-person switching, a single editable portfolio name no longer made sense, so **Admin → Rename portfolio and the `/api/portfolio-name` route were removed**. (The old `portfolio:name` key is left untouched in Redis and is simply no longer read.)
 - **Behaviour to know about** — the Admin menu, imports and Clear all act on whichever person is selected; the "Clear all" and other prompts operate on that portfolio only. Demo mode is unaffected (the switcher is hidden; the demo stays a single read-only portfolio).
-- **Verification** — checked against real Redis: Joey's holding, snapshot and analysis cache stayed separate from Ryo's, Shela's empty state rendered, switching back restored all of Ryo's holdings, invalid portfolio ids returned 400, and the lock screen showed only Ryo's figure. Test data was removed afterward. Lint is unchanged from v0.1.2 (pre-existing issues only); no automated test suite exists.
+- **Verification** — checked against real Redis: a second portfolio's holding, snapshot and analysis cache stayed separate from the default portfolio, an empty portfolio rendered its empty state, switching back restored all of the default portfolio's holdings, invalid portfolio ids returned 400, and the lock screen showed only Ryo's figure. Test data was removed afterward. Lint is unchanged from v0.1.2 (pre-existing issues only); no automated test suite exists.
 
 ### September 2026 — v0.1.2
 - **Claude analysis no longer times out on Vercel Hobby** — Claude Sonnet 5 / Opus 5's adaptive extended thinking has no hard token cap, and for the full six-part portfolio analysis, combined reasoning + text generation routinely took 65–106s — past the Hobby plan's 60s function limit, so the request was killed mid-stream and the panel never finished loading. `maxOutputTokens` alone couldn't fix this (cutting it just truncated the answer instead of speeding it up), since the model only supports `thinking.type: 'adaptive'` — there's no API-level way to hard-cap reasoning tokens. Fixed by asking Claude for a shorter answer instead: a per-provider `wordLimit` is now injected into the analysis prompt (Claude only — Gemini's prompt is unchanged), paired with tuned `maxOutputTokens` per model (Opus reasons noticeably more than Sonnet at the same effort level, so it gets a tighter cap). Verified directly against the Anthropic API with the real prompt: Sonnet now finishes complete in ~50s, Opus in ~48s.
@@ -257,9 +257,9 @@ A personal investment portfolio tracker built with Next.js. Track stocks, ETFs, 
 
 **Manual refresh, not polling** — quotes are not auto-refreshed on a timer. The user explicitly triggers a refresh, which keeps Yahoo Finance API usage low and avoids stale-data surprises mid-session.
 
-**One codebase, three portfolios** — every portfolio-scoped API route takes `?portfolio=ryo|joey|shela` (missing → `ryo`, unknown → `400`, so a typo can never write to the wrong person). Redis keys are namespaced per person, and Ryo's keys keep their original un-prefixed names so pre-existing data needed no migration:
+**One codebase, three portfolios** — every portfolio-scoped API route takes `?portfolio=<id>` (missing → `ryo`, unknown → `400`, so a typo can never write to the wrong person). Redis keys are namespaced per person, and Ryo's keys keep their original un-prefixed names so pre-existing data needed no migration:
 
-| Data | Ryo | Joey / Shela |
+| Data | Default portfolio | Other portfolios |
 |---|---|---|
 | Holdings | `portfolio:holdings` | `portfolio:<id>:holdings` |
 | Daily snapshots | `portfolio:snapshots` | `portfolio:<id>:snapshots` |
@@ -293,7 +293,7 @@ src/
 │   │   ├── auth/          # Login (POST, rate-limited) / logout (DELETE) — the only unauthenticated API route
 │   │   ├── chat/          # Streaming Investment Advisor chatbot endpoint
 │   │   ├── history/       # Per-symbol price history
-│   │   ├── holdings/      # CRUD for portfolio holdings (?portfolio=ryo|joey|shela|rj)
+│   │   ├── holdings/      # CRUD for portfolio holdings (?portfolio=<id>)
 │   │   ├── macro-context/ # Admin read/write for market commentary
 │   │   ├── news/          # Market and portfolio news
 │   │   ├── portfolio/     # Snapshot read/write

@@ -49,11 +49,11 @@ A personal Next.js investment portfolio tracker. Stocks, ETFs, and crypto in one
 - Yahoo Finance fetch: `BTC-USD`, `ETH-USD`, etc.
 - Use `toYahooSymbol()` / `fromYahooSymbol()` from `src/lib/crypto-symbols.ts` to convert.
 
-### Multiple portfolios (Ryo / Joey / Shela, plus combined r+J)
-- Every portfolio-scoped API route reads `?portfolio=ryo|joey|shela|rj` via `parsePortfolioParam()` (`src/lib/portfolios.ts`); missing → `ryo`, unknown → 400. `/api/chat` takes `portfolio` in the body.
+### Multiple portfolios (one per household member, plus a combined view)
+- Every portfolio-scoped API route reads `?portfolio=<id>` via `parsePortfolioParam()` (`src/lib/portfolios.ts`); missing → `ryo`, unknown → 400. `/api/chat` takes `portfolio` in the body.
 - Redis keys come from `portfolioKey(id, dataset)`. Ryo's keys are un-prefixed (`portfolio:holdings`); others are `portfolio:<id>:holdings` etc. Never hardcode these keys. Macro context is shared.
 - Client code reads `activePortfolio` from `portfolioStore` and builds URLs with `withPortfolio()`. Components with per-person state are `key={activePortfolio}`'d in `Dashboard.tsx`.
-- `rj` is a virtual, **read-only** portfolio (Ryo + Joey): `isCombinedPortfolio()` / `portfolioMembers()` in `portfolios.ts`. It has no Redis keys of its own except its cached analysis; every write route must reject it (403) and the UI passes no `onEdit`/`onDelete`. Lots carry an in-memory `owner` there.
+- `rj` is a virtual, **read-only** portfolio (two members merged): `isCombinedPortfolio()` / `portfolioMembers()` in `portfolios.ts`. It has no Redis keys of its own except its cached analysis; every write route must reject it (403) and the UI passes no `onEdit`/`onDelete`. Lots carry an in-memory `owner` there.
 - Auth is server-side: `src/proxy.ts` rejects every `/api/*` request (except `/api/auth`) without a valid signed session cookie, and `page.tsx` renders only the login screen (no holdings) until the cookie verifies. Never add an API route outside `/api`, and never read portfolio data before auth. The one exception is `GET /api/day-change`: the proxy lets it through only when an `Authorization` header is present, and the route itself checks a bearer token (`DAY_CHANGE_TOKEN`, fails closed if unset). It returns a single net-dollar figure, never holdings or quotes; keep it that way.
 
 ### Next.js page caching
